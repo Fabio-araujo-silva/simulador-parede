@@ -1,0 +1,22 @@
+{
+  "name": "simulador-parede",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Veja quadros e pôsteres na foto da sua parede, em tamanho real (cm), antes de mandar imprimir.",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=20.12"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
+    "@electric-sql/pglite-socket": "^0.3.1"
+  }
+}
