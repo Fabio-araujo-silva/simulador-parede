@@ -1,0 +1,178 @@
+{
+ "wall": {
+  "img": "preset/parede.jpg",
+  "wcm": 286.935,
+  "hcm": 391.62749999999994,
+  "floorCm": 320.775
+ },
+ "items": [
+  {
+   "id": "01",
+   "name": "Sabrina Carpenter - Manchild (poster)",
+   "w": 38.07,
+   "h": 50.4075,
+   "cx": 49.790625,
+   "cy": 135.448125,
+   "img": "preset/posters/01.jpg",
+   "srcPx": [
+    1536,
+    2048
+   ],
+   "ia": true
+  },
+  {
+   "id": "02",
+   "name": "Secos e Molhados - Sangue Latino (poster)",
+   "w": 32.43,
+   "h": 50.4075,
+   "cx": 87.50812499999999,
+   "cy": 141.0,
+   "img": "preset/posters/02.jpg",
+   "srcPx": [
+    751,
+    980
+   ],
+   "ia": true
+  },
+  {
+   "id": "03",
+   "name": "Rita Lee (poster)",
+   "w": 54.285,
+   "h": 96.585,
+   "cx": 133.42125,
+   "cy": 145.31812499999998,
+   "img": "preset/posters/03.jpg",
+   "srcPx": [
+    675,
+    1200
+   ],
+   "ia": true
+  },
+  {
+   "id": "04",
+   "name": "Marina Sena - foto divulgacao (900px, CNN Brasil)",
+   "w": 43.3575,
+   "h": 39.48,
+   "cx": 183.12375,
+   "cy": 146.99249999999998,
+   "img": "preset/posters/04.jpg",
+   "srcPx": [
+    900,
+    900
+   ],
+   "ia": true
+  },
+  {
+   "id": "05",
+   "name": "Audioslave - Audioslave (sem o logo, 2854px)",
+   "w": 35.6025,
+   "h": 35.6025,
+   "cx": 224.19,
+   "cy": 122.40562499999999,
+   "img": "preset/posters/05.jpg",
+   "srcPx": [
+    2854,
+    2826
+   ],
+   "ia": false
+  },
+  {
+   "id": "06",
+   "name": "Jão - Memórias Póstumas",
+   "w": 42.6525,
+   "h": 42.6525,
+   "cx": 38.775,
+   "cy": 184.88625,
+   "img": "preset/posters/06.jpg",
+   "srcPx": [
+    3000,
+    3000
+   ],
+   "ia": false
+  },
+  {
+   "id": "07",
+   "name": "beabadoobee - poster",
+   "w": 42.3,
+   "h": 63.45,
+   "cx": 82.485,
+   "cy": 199.1625,
+   "img": "preset/posters/07.jpg",
+   "srcPx": [
+    1226,
+    1691
+   ],
+   "ia": true
+  },
+  {
+   "id": "08",
+   "name": "System Of A Down - Toxicity (poster vertical)",
+   "w": 31.3725,
+   "h": 55.695,
+   "cx": 122.3175,
+   "cy": 224.01375,
+   "img": "preset/posters/08.jpg",
+   "srcPx": [
+    736,
+    1308
+   ],
+   "ia": true
+  },
+  {
+   "id": "09",
+   "name": "Hozier - Unreal Unearth Unending",
+   "w": 20.445,
+   "h": 20.445,
+   "cx": 150.25312499999998,
+   "cy": 205.771875,
+   "img": "preset/posters/09.jpg",
+   "srcPx": [
+    3000,
+    3000
+   ],
+   "ia": false
+  },
+  {
+   "id": "10",
+   "name": "Lana Del Rey - Ultraviolence",
+   "w": 44.415,
+   "h": 44.415,
+   "cx": 184.621875,
+   "cy": 191.05499999999998,
+   "img": "preset/posters/10.jpg",
+   "srcPx": [
+    1500,
+    1500
+   ],
+   "ia": true
+  },
+  {
+   "id": "11",
+   "name": "Djavan - Oceano (poster)",
+   "w": 41.9475,
+   "h": 58.8675,
+   "cx": 228.155625,
+   "cy": 171.050625,
+   "img": "preset/posters/11.jpg",
+   "srcPx": [
+    1212,
+    1711
+   ],
+   "ia": true
+  },
+  {
+   "id": "12",
+   "name": "Friday Pilots Club - Nowhere (coiote)",
+   "w": 20.445,
+   "h": 20.445,
+   "cx": 150.076875,
+   "cy": 227.36249999999998,
+   "img": "preset/posters/12.jpg",
+   "srcPx": [
+    3000,
+    3000
+   ],
+   "ia": false
+  }
+ ]
+}
