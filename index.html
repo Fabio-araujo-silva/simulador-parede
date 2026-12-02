@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador da parede</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect x=%224%22 y=%226%22 width=%2224%22 height=%2220%22 rx=%222%22 fill=%22%23e8a23a%22/%3E%3Crect x=%229%22 y=%2210%22 width=%2214%22 height=%2212%22 fill=%22%2316171a%22/%3E%3C/svg%3E">
+<meta name="description" content="Veja quadros e pôsteres na foto da sua parede, em tamanho real, antes de mandar imprimir.">
+<style>
+  :root {
+    --bg: #16171a; --panel: #1f2125; --panel2: #272a2f; --line: #34373d;
+    --text: #e9e7e3; --muted: #9a9890; --accent: #e8a23a; --accent-ink: #1b1406;
+    --good: #6cc28a; --warn: #e8c13a; --bad: #e86a5a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { display: grid; grid-template-columns: 1fr 360px; height: 100vh; overflow: hidden; }
+  @media (max-width: 900px) { body { grid-template-columns: 1fr; grid-template-rows: 60vh auto; overflow: auto; height: auto; } }
+
+  /* ---------- palco ---------- */
+  #stage { position: relative; overflow: hidden; background: #0e0f11; cursor: grab; touch-action: none; user-select: none; }
+  #stage.panning { cursor: grabbing; }
+  #world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  #wall { position: absolute; left: 0; top: 0; display: block; pointer-events: none; }
+  .poster { position: absolute; cursor: move; box-shadow: 0 calc(0.6px * var(--cm)) calc(1.4px * var(--cm)) rgba(0,0,0,.35); }
+  .poster img { width: 100%; height: 100%; display: block; pointer-events: none; }
+  .poster.sel { outline: calc(2px / var(--z)) solid var(--accent); outline-offset: calc(1px / var(--z)); z-index: 5; }
+  .tag { position: absolute; left: 50%; top: 100%; transform: translate(-50%, calc(4px / var(--z)));
+    white-space: nowrap; font-size: calc(11px / var(--z)); padding: calc(2px / var(--z)) calc(5px / var(--z));
+    border-radius: calc(4px / var(--z)); background: rgba(20,20,22,.82); color: #fff; pointer-events: none;
+    font-variant-numeric: tabular-nums; display: none; z-index: 6; }
+  .poster.sel .tag, body.medidas .tag { display: block; }
+  .poster.sel .tag { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  .handle { position: absolute; width: calc(14px / var(--z)); height: calc(14px / var(--z)); right: calc(-7px / var(--z)); bottom: calc(-7px / var(--z));
+    background: var(--accent); border: calc(2px / var(--z)) solid #fff; border-radius: 50%; cursor: nwse-resize; display: none; }
+  .poster.sel .handle { display: block; }
+
+  #guide { position: absolute; z-index: 7; border-left: calc(1.5px / var(--z)) dashed var(--accent); pointer-events: none; display: none; }
+  #guide span { position: absolute; left: calc(6px / var(--z)); top: 50%; transform: translateY(-50%); white-space: nowrap;
+    font-size: calc(11px / var(--z)); background: rgba(20,20,22,.85); color: var(--accent); padding: calc(2px / var(--z)) calc(5px / var(--z)); border-radius: calc(4px / var(--z)); }
+  #groupbox { position: absolute; border: calc(1.5px / var(--z)) dashed rgba(255,255,255,.7); pointer-events: none; display: none; }
+  #groupbox span { position: absolute; left: 0; bottom: 100%; margin-bottom: calc(4px / var(--z)); white-space: nowrap;
+    font-size: calc(11px / var(--z)); background: rgba(20,20,22,.85); padding: calc(2px / var(--z)) calc(5px / var(--z)); border-radius: calc(4px / var(--z)); }
+  body.conjunto #groupbox { display: block; }
+  #ruler { position: absolute; left: 0; width: 7px; pointer-events: none; display: none; }
+  body.regua #ruler { display: block; }
+  #ruler .t { position: absolute; left: 0; height: 0; border-top: calc(1px / var(--z)) solid rgba(255,255,255,.85); }
+  #ruler .l { position: absolute; left: 0; transform: translateY(-50%); font-size: calc(10px / var(--z));
+    background: rgba(20,20,22,.75); color: #fff; padding: 0 calc(3px / var(--z)); border-radius: calc(3px / var(--z)); white-space: nowrap; }
+
+  #zoombar { position: absolute; left: 12px; bottom: 12px; display: flex; gap: 6px; }
+  #zoombar button { background: rgba(31,33,37,.92); }
+  #hint { position: absolute; right: 12px; bottom: 12px; color: var(--muted); font-size: 12px; background: rgba(14,15,17,.75);
+    padding: 6px 10px; border-radius: 6px; max-width: 60%; text-align: right; }
+
+  /* ---------- painel ---------- */
+  #panel { background: var(--panel); border-left: 1px solid var(--line); overflow-y: auto; overflow-x: hidden; min-width: 0; padding: 16px 16px 24px; }
+  h1 { font-size: 16px; margin: 0 0 2px; letter-spacing: .2px; }
+  .sub { color: var(--muted); font-size: 12px; margin: 0 0 14px; }
+  section { border-top: 1px solid var(--line); padding: 14px 0; }
+  section:first-of-type { border-top: 0; padding-top: 4px; }
+  h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 10px; font-weight: 600; }
+  .row { display: flex; align-items: center; gap: 8px; }
+  .row + .row { margin-top: 8px; }
+  input[type=range] { flex: 1; accent-color: var(--accent); }
+  input[type=number], input[type=text] { width: 76px; background: var(--panel2); color: var(--text); border: 1px solid var(--line);
+    border-radius: 6px; padding: 5px 6px; font: inherit; font-variant-numeric: tabular-nums; }
+  button { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 7px 11px;
+    font: inherit; cursor: pointer; }
+  button:hover { border-color: #4a4e56; }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+  button.primary:disabled { opacity: .55; cursor: progress; }
+  button.danger { color: var(--bad); }
+  .big { font-size: 26px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .stat { background: var(--panel2); border-radius: 8px; padding: 9px 10px; }
+  .stat .k { color: var(--muted); font-size: 11px; }
+  .stat .v { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .stat.hl .v { color: var(--accent); }
+  .seg { display: flex; background: var(--panel2); border-radius: 7px; padding: 3px; gap: 3px; }
+  .seg button { flex: 1; border: 0; background: transparent; padding: 6px 8px; }
+  .seg button.on { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  label.chk { display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text); }
+  label.chk + label.chk { margin-top: 7px; }
+  label.chk input { accent-color: var(--accent); }
+  .muted { color: var(--muted); font-size: 12px; }
+
+  #selcard { display: none; }
+  #selcard.on { display: block; }
+  .selhead { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
+  .selhead img { width: 48px; height: 48px; object-fit: cover; border-radius: 4px; }
+  .selhead b { display: block; }
+  .dims { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .kv { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; font-size: 13px; margin-top: 8px; font-variant-numeric: tabular-nums; }
+  .kv dt { color: var(--muted); }
+  .kv dd { margin: 0; text-align: right; }
+  .q-good { color: var(--good); } .q-warn { color: var(--warn); } .q-bad { color: var(--bad); }
+
+  #list { display: grid; gap: 2px; grid-template-columns: minmax(0, 1fr); }
+  #list button { display: flex; justify-content: space-between; gap: 8px; text-align: left; border: 0; background: transparent;
+    padding: 5px 6px; border-radius: 5px; font-size: 13px; }
+  #list button:hover { background: var(--panel2); }
+  #list button.on { background: var(--panel2); box-shadow: inset 2px 0 0 var(--accent); }
+  #list .n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #list .s { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  .prog { height: 6px; background: var(--panel2); border-radius: 3px; overflow: hidden; margin-top: 10px; display: none; }
+  .prog i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+  #exportmsg { margin-top: 8px; font-size: 12px; color: var(--muted); min-height: 1em; }
+
+  /* ---------- novo: suas paredes, conta, assistente ---------- */
+  [hidden] { display: none !important; }
+  .poster.sem-imagem { background: repeating-linear-gradient(45deg, #555 0 6px, #666 6px 12px); }
+  #paredeSel { flex: 1; min-width: 0; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 7px 8px; font: inherit; }
+  .callout { background: var(--panel2); border-radius: 8px; padding: 10px 12px; margin-top: 10px; }
+  .callout p { margin: 0 0 8px; color: var(--text); font-size: 13px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: var(--panel2); color: var(--text); border: 1px solid var(--line);
+    border-radius: 6px; padding: 7px 11px; font: inherit; cursor: pointer; }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+  .btn:hover { border-color: #4a4e56; }
+  #vazio { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: rgba(14,15,17,.88); border: 1px solid var(--line);
+    border-radius: 10px; padding: 16px 18px; max-width: min(380px, 90%); text-align: center; z-index: 8; }
+  #vazio p { margin: 0 0 12px; }
+  #addMsg { margin-top: 6px; }
+  #conta .google { display: inline-flex; align-items: center; gap: 8px; background: #fff; color: #1f1f1f; border-color: #dadce0; font-weight: 600; }
+  #conta p { margin: 8px 0 0; }
+  .conta-linha { display: flex; align-items: center; gap: 10px; }
+  .conta-linha img { width: 30px; height: 30px; border-radius: 50%; }
+  .conta-nome { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+  .conta-nome b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #toast { position: fixed; left: 50%; bottom: 18px; transform: translate(-50%, 20px); background: #2c2f35; color: var(--text); border: 1px solid var(--line);
+    padding: 9px 14px; border-radius: 8px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 50; max-width: 90vw; }
+  #toast.on { opacity: 1; transform: translate(-50%, 0); }
+  footer.creditos { color: var(--muted); font-size: 11px; padding-top: 12px; border-top: 1px solid var(--line); }
+  footer.creditos a { color: var(--muted); }
+
+  .assist-dialogo { padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--text);
+    width: min(860px, 96vw); max-height: 94vh; }
+  .assist-dialogo::backdrop { background: rgba(0,0,0,.6); }
+  .assist { display: flex; flex-direction: column; max-height: 94vh; }
+  .assist-topo { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+  .assist-titulo { font-size: 16px; }
+  .assist-fechar { border: 0; background: transparent; font-size: 18px; padding: 4px 8px; }
+  .assist-passo { padding: 14px 16px; overflow: auto; }
+  .assist-texto { margin: 0 0 12px; line-height: 1.5; }
+  .assist-botoes { display: flex; gap: 10px; flex-wrap: wrap; }
+  .assist-botoes .btn { padding: 12px 16px; font-size: 15px; }
+  .assist-exemplo { display: flex; align-items: center; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+  .assist-privado { margin-top: 16px; }
+  .assist-rodape { display: flex; justify-content: space-between; gap: 10px; padding: 12px 16px; border-top: 1px solid var(--line); }
+  .assist-rodape [data-seguir] { margin-left: auto; }
+  .assist-rodape button:disabled { opacity: .5; cursor: not-allowed; }
+  .assist-alerta { color: var(--warn); margin: 10px 0 0; min-height: 1em; font-size: 13px; }
+  .pinos-area { display: flex; justify-content: center; }
+  .pinos-caixa { position: relative; width: min(100%, calc(62vh * var(--proporcao, 1.33))); touch-action: none; user-select: none; }
+  .pinos-foto { display: block; width: 100%; height: 100%; border-radius: 4px; pointer-events: none; }
+  .pinos-linhas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+  .pinos-linhas polygon { fill: rgba(232,162,58,.14); stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; }
+  .pinos-linhas.ruim polygon { fill: rgba(232,106,90,.18); stroke: var(--bad); }
+  .pino { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; padding: 0; background: transparent;
+    border: 2px solid #fff; box-shadow: 0 0 0 2px rgba(0,0,0,.55); cursor: grab; touch-action: none; }
+  .pino::after { content: ''; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: var(--accent); }
+  .pino span { position: absolute; left: 100%; top: -6px; margin-left: 2px; background: var(--accent); color: var(--accent-ink); font-weight: 700;
+    font-size: 12px; border-radius: 9px; padding: 0 6px; pointer-events: none; }
+  .pino.ativo, .pino:focus-visible { border-color: var(--accent); outline: none; }
+  .lupa { position: absolute; display: none; width: 150px; height: 150px; border-radius: 50%; border: 2px solid #fff;
+    box-shadow: 0 4px 18px rgba(0,0,0,.5); pointer-events: none; z-index: 3; }
+  .assist-serio { background: rgba(232,162,58,.12); border: 1px solid rgba(232,162,58,.45); border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; }
+  .assist-serio b { color: var(--accent); font-size: 15px; }
+  .assist-serio p { margin: 6px 0 0; line-height: 1.5; }
+  .assist-medidas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .assist-medidas label, .assist-nome { display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: 12px; }
+  .assist-medidas span { display: flex; align-items: center; gap: 6px; color: var(--text); font-size: 14px; }
+  .assist-medidas input { width: 100%; font-size: 20px; padding: 8px 10px; }
+  .assist-acima { display: flex; align-items: center; gap: 6px; margin: 8px 0 0 24px; color: var(--text); font-size: 14px; }
+  .assist-nome { margin-top: 14px; }
+  .assist-nome input { width: 100%; padding: 8px 10px; }
+  .assist-trena { margin-top: 14px; font-weight: 600; }
+  @media (max-width: 600px) { .assist-medidas { grid-template-columns: 1fr; } }
+  @media (max-width: 700px), (pointer: coarse) { #hint { display: none; } }
+</style>
+</head>
+<body class="regua">
+<div id="stage">
+  <div id="world">
+    <img id="wall" alt="">
+    <div id="ruler"></div>
+    <div id="groupbox"><span></span></div>
+    <div id="guide"><span></span></div>
+  </div>
+  <div id="vazio" hidden>
+    <p>Sua parede está pronta. Agora escolha as fotos dos quadros que você quer pendurar: o simulador mostra o tamanho real e até onde cada foto aguenta sem perder qualidade.</p>
+    <label class="btn primary">Adicionar quadros<input type="file" accept="image/*" multiple hidden id="addFotos2"></label>
+  </div>
+  <div id="zoombar">
+    <button id="zfit" title="Encaixar a parede na tela">Encaixar</button>
+    <button id="zgroup" title="Aproximar nos quadros">Zoom nos quadros</button>
+  </div>
+  <div id="hint">Arraste um quadro pra mover · Shift+arrastar inverte o modo · roda do mouse ou pinça = zoom · arraste a parede pra navegar</div>
+</div>
+
+<aside id="panel">
+  <h1 id="titulo">Simulador da parede</h1>
+  <p class="sub" id="subtitulo"></p>
+
+  <section id="paredes">
+    <h2>Parede</h2>
+    <div class="row">
+      <select id="paredeSel" aria-label="Escolher parede"></select>
+    </div>
+    <div class="callout" id="exemploAviso">
+      <p>Esta é uma parede de exemplo, com 12 pôsteres. Pra ver os <b>seus</b> quadros na <b>sua</b> parede: tire uma foto dela, marque os cantos e coloque as medidas reais.</p>
+      <button class="primary" id="novaParede">+ Usar a minha parede</button>
+    </div>
+    <div id="minhasAcoes" hidden>
+      <div class="row" style="margin-top:10px">
+        <label class="btn primary">Adicionar quadros<input type="file" accept="image/*" multiple hidden id="addFotos"></label>
+        <button id="ajustarParede" title="Mover os alfinetes, trocar a foto ou corrigir as medidas">Ajustar parede</button>
+      </div>
+      <div id="addMsg" class="muted"></div>
+      <div class="row" style="margin-top:8px">
+        <button id="novaParede2">+ Outra parede</button>
+        <button class="danger" id="apagarParede" style="margin-left:auto">Apagar parede</button>
+      </div>
+    </div>
+    <div id="conta" style="margin-top:12px"></div>
+  </section>
+
+  <section>
+    <h2>Escala de todos (proporcional)</h2>
+    <div class="row">
+      <input type="range" id="gscale" min="30" max="120" step="0.5">
+      <input type="number" id="gscaleN" min="30" max="120" step="0.5"> %
+    </div>
+    <div class="stats">
+      <div class="stat hl"><div class="k">Redução de área</div><div class="v" id="sRed">—</div></div>
+      <div class="stat"><div class="k">Área total</div><div class="v" id="sArea">—</div></div>
+      <div class="stat"><div class="k">Conjunto (L × A)</div><div class="v" id="sBox">—</div></div>
+      <div class="stat"><div class="k">Topo do conjunto</div><div class="v" id="sTop">—</div></div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <span class="muted">Preço da gráfica</span>
+      <span class="muted" style="margin-left:auto">R$</span><input type="number" id="price" min="0" step="1" placeholder="por m²"><span class="muted">/m²</span>
+    </div>
+    <div id="cost" class="muted" style="margin-top:6px"></div>
+  </section>
+
+  <section>
+    <h2>Arrastar</h2>
+    <div class="seg" id="mode">
+      <button data-m="todos">Todos juntos</button>
+      <button data-m="um">Só o clicado</button>
+    </div>
+    <div style="margin-top:12px">
+      <label class="chk"><input type="checkbox" id="optSpacing"> Escala diminui os espaços entre quadros também</label>
+      <label class="chk"><input type="checkbox" id="optMed"> Mostrar medidas em todos</label>
+      <label class="chk"><input type="checkbox" id="optBox"> Mostrar contorno do conjunto</label>
+      <label class="chk"><input type="checkbox" id="optRuler"> Régua de altura (do chão)</label>
+    </div>
+  </section>
+
+  <section id="selcard">
+    <h2>Quadro selecionado</h2>
+    <div class="selhead"><img id="selImg" alt=""><div><b id="selName"></b><span class="muted" id="selId"></span></div></div>
+    <div class="dims" id="selDims"></div>
+    <div class="row" style="margin-top:10px">
+      <span class="muted">Largura</span><input type="number" id="selW" step="0.5" min="5"> cm
+      <span class="muted" style="margin-left:6px">Altura</span><input type="number" id="selH" step="0.5" min="5"> cm
+    </div>
+    <div class="row">
+      <span class="muted">Ajuste deste</span>
+      <input type="range" id="selS" min="40" max="160" step="0.5">
+      <span id="selSN" class="muted" style="width:48px;text-align:right"></span>
+    </div>
+    <dl class="kv">
+      <dt>Área</dt><dd id="selArea"></dd>
+      <dt>Base a</dt><dd id="selBottom"></dd>
+      <dt>Topo a</dt><dd id="selTop"></dd>
+      <dt>Foto</dt><dd id="selPx"></dd>
+      <dt>Resolução aqui</dt><dd id="selDpi"></dd>
+      <dt>Aguenta</dt><dd id="selMax"></dd>
+    </dl>
+    <div class="row" style="margin-top:12px">
+      <button id="selReset">Restaurar este quadro</button>
+      <button class="danger" id="selRemove">Tirar da parede</button>
+      <button id="selClose" style="margin-left:auto">Fechar</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Quadros</h2>
+    <div id="list"></div>
+  </section>
+
+  <section>
+    <h2>Baixar</h2>
+    <p class="muted" style="margin:0 0 10px">A simulação em JPG e uma lista com o tamanho de cada quadro e onde pendurar (altura do chão e distância da borda do conjunto), com um texto pronto pra mandar pra gráfica.</p>
+    <div class="row">
+      <button class="primary" id="baixarJpg">Baixar simulação (JPG)</button>
+      <button id="baixarTxt">Medidas (TXT)</button>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="danger" id="resetAll" style="margin-left:auto">Restaurar padrão</button>
+    </div>
+  </section>
+
+  <footer class="creditos">Código aberto: <a href="https://github.com/Fabio-araujo-silva/simulador-parede">github.com/Fabio-araujo-silva/simulador-parede</a> · <a href="https://fabio-araujo.vercel.app/privacidade">privacidade</a></footer>
+</aside>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://fabio-araujo.vercel.app/login.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
